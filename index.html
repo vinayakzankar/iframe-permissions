@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App Permissions – Wire Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F0F2F5;
+    --surface: #FFFFFF;
+    --surface2: #F7F8FA;
+    --border: #E2E5EB;
+    --border2: #CDD1DA;
+
+    --text-primary: #111827;
+    --text-secondary: #4B5563;
+    --text-muted: #9CA3AF;
+
+    --blue: #1D4ED8;
+    --blue-light: #EFF6FF;
+    --blue-mid: #3B82F6;
+
+    --green: #059669;
+    --green-light: #ECFDF5;
+    --green-mid: #10B981;
+
+    --amber: #D97706;
+    --amber-light: #FFFBEB;
+
+    --orange: #EA580C;
+    --orange-light: #FFF7ED;
+
+    --red: #DC2626;
+    --red-light: #FEF2F2;
+
+    --purple: #7C3AED;
+    --purple-light: #F5F3FF;
+
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 32px 20px;
+  }
+
+  /* ── SHELL ── */
+  .shell {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .wire-logo {
+    width: 32px; height: 32px;
+    background: #1D1D1B;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 14px;
+    font-family: var(--mono);
+    flex-shrink: 0;
+  }
+  .breadcrumb {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .breadcrumb a { color: var(--blue-mid); text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+  }
+
+  /* ── APP HEADER ── */
+  .app-header {
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .app-meta { display: flex; align-items: flex-start; gap: 14px; }
+  .app-avatar {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, #1D4ED8, #3B82F6);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .app-name { font-size: 18px; font-weight: 700; line-height: 1.2; }
+  .app-sub { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+  .app-trust {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 8px; border-radius: 20px;
+    margin-top: 6px;
+    font-family: var(--mono);
+  }
+  .trust-unverified { background: var(--red-light); color: var(--red); }
+  .trust-partner { background: var(--amber-light); color: var(--amber); }
+  .trust-verified { background: var(--green-light); color: var(--green); }
+
+  .header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .status-badge {
+    font-size: 12px; font-weight: 600;
+    padding: 5px 12px; border-radius: 6px;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+  .status-pending { background: var(--amber-light); color: var(--amber); border: 1px solid #FDE68A; }
+  .status-approved { background: var(--green-light); color: var(--green); border: 1px solid #A7F3D0; }
+
+  .btn-approve {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: var(--sans);
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn-approve:hover { background: #1E40AF; }
+  .btn-approve:active { transform: scale(0.98); }
+  .btn-approve:disabled { background: #9CA3AF; cursor: not-allowed; transform: none; }
+
+  /* ── SUMMARY BAR ── */
+  .summary-bar {
+    padding: 12px 24px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .summary-stat { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+  .stat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .stat-dot.low { background: var(--green-mid); }
+  .stat-dot.medium { background: #F59E0B; }
+  .stat-dot.high { background: var(--orange); }
+  .stat-dot.critical { background: var(--red); }
+  .summary-stat strong { color: var(--text-primary); }
+
+  .bulk-btn {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid var(--green-mid);
+    color: var(--green);
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--sans);
+    transition: background 0.15s;
+  }
+  .bulk-btn:hover { background: var(--green-light); }
+
+  /* ── DOMAIN GROUP ── */
+  .domain-group { border-bottom: 1px solid var(--border); }
+  .domain-group:last-child { border-bottom: none; }
+
+  .domain-header {
+    padding: 14px 24px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .domain-icon { font-size: 14px; }
+  .domain-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+  .domain-count {
+    font-size: 11px;
+    font-family: var(--mono);
+    background: var(--border);
+    color: var(--text-secondary);
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  /* ── SCOPE ROW ── */
+  .scope-row {
+    margin: 0 16px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .scope-row:last-child { margin-bottom: 14px; }
+  .scope-row.approved { border-color: #A7F3D0; }
+  .scope-row.denied { border-color: var(--border); opacity: 0.7; }
+  .scope-row.new-request { border-color: #FDE68A; }
+
+  .scope-header {
+    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--surface);
+    transition: background 0.1s;
+  }
+  .scope-header:hover { background: #FAFBFC; }
+
+  .scope-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+
+  .scope-info { flex: 1; min-width: 0; }
+  .scope-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .scope-name { font-size: 14px; font-weight: 600; }
+  .scope-id {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text-muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .scope-desc { font-size: 12px; color: var(--text-secondary); margin-top: 3px; line-height: 1.4; }
+
+  .scope-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+  /* Risk badge */
+  .risk {
+    font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 4px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .risk-low { background: var(--green-light); color: var(--green); }
+  .risk-medium { background: var(--blue-light); color: var(--blue); }
+  .risk-high { background: var(--orange-light); color: var(--orange); }
+  .risk-critical { background: var(--red-light); color: var(--red); }
+  .risk-future { background: var(--purple-light); color: var(--purple); }
+
+  /* New badge */
+  .new-badge {
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 4px;
+    background: var(--amber-light);
+    color: var(--amber);
+    border: 1px solid #FDE68A;
+    font-family: var(--mono);
+    text-transform: uppercase;
+  }
+
+  /* Toggle */
+  .toggle-wrap { display: flex; align-items: center; gap: 8px; }
+  .toggle {
+    position: relative;
+    width: 40px; height: 22px;
+    border-radius: 11px;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: none;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.2s, right 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .toggle.on { background: var(--green-mid); }
+  .toggle.on::after { left: auto; right: 3px; }
+  .toggle.off { background: #D1D5DB; }
+  .toggle.off::after { left: 3px; }
+  .toggle.disabled-scope { background: #E5E7EB; cursor: not-allowed; }
+  .toggle.disabled-scope::after { left: 3px; }
+
+  .chevron { font-size: 10px; color: var(--text-muted); transition: transform 0.2s; }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* ── SCOPE BODY (capabilities) ── */
+  .scope-body {
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+    padding: 14px 16px;
+    display: none;
+  }
+  .scope-body.open { display: block; }
+
+  .cap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .cap-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 12px; color: var(--text-secondary);
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .cap-check { font-size: 13px; flex-shrink: 0; }
+
+  .scope-body-footer {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .scope-body-footer .sdk-tag {
+    display: inline-block;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin: 2px;
+    font-size: 10px;
+  }
+
+  /* ── WARNING FOOTER ── */
+  .warning-banner {
+    margin: 0 16px 16px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    display: none;
+  }
+  .warning-banner.visible { display: flex; align-items: flex-start; gap: 10px; }
+  .warning-banner.warn { background: var(--amber-light); border: 1px solid #FDE68A; color: #92400E; }
+  .warning-banner.info { background: var(--blue-light); border: 1px solid #BFDBFE; color: #1E40AF; }
+  .warning-banner.success { background: var(--green-light); border: 1px solid #A7F3D0; color: #065F46; }
+  .warning-icon { font-size: 16px; flex-shrink: 0; }
+
+  /* ── AUDIT FOOTER ── */
+  .audit-footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .audit-text { font-size: 12px; color: var(--text-muted); font-family: var(--mono); }
+  .audit-text strong { color: var(--text-secondary); }
+  .btn-audit {
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--blue-mid);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .btn-audit:hover { border-color: var(--blue-mid); }
+
+  /* ── CONFIRM MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 28px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-icon { font-size: 32px; margin-bottom: 12px; }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .modal-body { font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 20px; }
+  .modal-scope-name { font-family: var(--mono); background: var(--red-light); color: var(--red); padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-cancel {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 16px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: var(--sans);
+  }
+  .btn-confirm-revoke {
+    background: var(--red); color: #fff; border: none;
+    border-radius: 8px; padding: 8px 16px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: var(--sans);
+  }
+  .btn-confirm-grant {
+    background: var(--blue); color: #fff; border: none;
+    border-radius: 8px; padding: 8px 16px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: var(--sans);
+  }
+
+  @media (max-width: 600px) {
+    .app-header { flex-direction: column; }
+    .header-actions { width: 100%; justify-content: flex-end; }
+    .cap-grid { grid-template-columns: 1fr; }
+    .summary-bar { gap: 10px; }
+    .bulk-btn { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="wire-logo">W</div>
+    <div class="breadcrumb">
+      <a href="#">Admin Console</a> › <a href="#">Apps</a> › ExampleBot › <span style="color:var(--text-secondary)">Permissions</span>
+    </div>
+  </div>
+
+  <div class="card">
+
+    <!-- APP HEADER -->
+    <div class="app-header">
+      <div class="app-meta">
+        <div class="app-avatar">🤖</div>
+        <div>
+          <div class="app-name">ExampleBot</div>
+          <div class="app-sub">by Acme Corp · v2.1.0</div>
+          <span class="app-trust trust-unverified">⚠ Third-party · Unverified</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="status-badge status-pending" id="globalStatus">Pending Review</span>
+        <button class="btn-approve" id="approveBtn" onclick="approveSelected()">Approve Selected</button>
+      </div>
+    </div>
+
+    <!-- SUMMARY BAR -->
+    <div class="summary-bar">
+      <div class="summary-stat"><span class="stat-dot low"></span><strong id="cntLow">3</strong> Low</div>
+      <div class="summary-stat"><span class="stat-dot medium"></span><strong id="cntMed">3</strong> Medium</div>
+      <div class="summary-stat"><span class="stat-dot high"></span><strong id="cntHigh">2</strong> High</div>
+      <div class="summary-stat"><span class="stat-dot critical"></span><strong id="cntCrit">1</strong> Critical</div>
+      <button class="bulk-btn" onclick="bulkApproveLow()">✓ Approve all Low-risk</button>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- DOMAIN 1: MESSAGING -->
+    <!-- ═══════════════════════════════════════ -->
+    <div class="domain-group">
+      <div class="domain-header">
+        <span class="domain-icon">💬</span>
+        <span class="domain-title">Messaging</span>
+        <span class="domain-count">3 scopes</span>
+      </div>
+
+      <!-- messaging:read -->
+      <div class="scope-row" id="row-messaging-read" data-risk="low">
+        <div class="scope-header" onclick="toggleScope('messaging-read')">
+          <div class="scope-icon" style="background:#ECFDF5;">📨</div>
+          <div class="scope-info">
+            <div class="scope-name-row">
+              <span class="scope-name">Read Messages</span>
+              <span class="scope-id">messaging:read</span>
+              <span class="risk risk-low">Low Risk</span>
+            </div>
+            <div class="scope-desc">Allow app to receive and monitor messages in conversations</div>
+          </div>
+          <div class="scope-right">
+            <button class="toggle off" id="toggle-messaging-read" onclick="event.stopPropagation(); togglePerm('messaging-read', 'low')"></button>
+            <span class="chevron" id="chev-messaging-read">▼</span>
+          </div>
+        </div>
+        <div class="scope-body" id="body-messaging-read">
+          <div class="cap-grid">
+            <div class="cap-item"><span class="cap-check">✅</span>Receive text messages</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Detect message reactions</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Track message edits</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Detect message deletions</div>
+          </div>
+          <div class="scope-body-footer">SDK: <span class="sdk-tag">receive_messages</span><span class="sdk-tag">detect_reactions</span><span class="sdk-tag">track_edits</span><span class="sdk-tag">detect_deletions</span></div>
+        </div>
+      </div>
+
+      <!-- messaging:write -->
+      <div class="scope-row" id="row-messaging-write" data-risk="medium">
+        <div class="scope-header" onclick="toggleScope('messaging-write')">
+          <div class="scope-icon" style="background:#EFF6FF;">✉️</div>
+          <div class="scope-info">
+            <div class="scope-name-row">
+              <span class="scope-name">Send Messages</span>
+              <span class="scope-id">messaging:write</span>
+              <span class="risk risk-medium">Medium Risk</span>
+            </div>
+            <div class="scope-desc">Allow app to send messages, files, mentions, and composite messages</div>
+          </div>
+          <div class="scope-right">
+            <button class="toggle off" id="toggle-messaging-write" onclick="event.stopPropagation(); togglePerm('messaging-write', 'medium')"></button>
+            <span class="chevron" id="chev-messaging-write">▼</span>
+          </div>
+        </div>
+        <div class="scope-body" id="body-messaging-write">
+          <div class="cap-grid">
+            <div class="cap-item"><span class="cap-check">✅</span>Send text messages</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Send replies / quotes</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Send mentions (@user)</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Send files / assets (images, PDFs, video, audio)</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Send composite messages (buttons)</div>
+            <div class="cap-item"><span class="cap-check">✅</span>React to messages (emoji)</div>
+          </div>
+          <div class="scope-body-footer">SDK: <span class="sdk-tag">send_message</span><span class="sdk-tag">send_reply</span><span class="sdk-tag">send_mention</span><span class="sdk-tag">send_file</span><span class="sdk-tag">send_composite</span><span class="sdk-tag">react_message</span></div>
+        </div>
+      </div>
+
+      <!-- messaging:manage -->
+      <div class="scope-row" id="row-messaging-manage" data-risk="medium">
+        <div class="scope-header" onclick="toggleScope('messaging-manage')">
+          <div class="scope-icon" style="background:#EFF6FF;">✏️</div>
+          <div class="scope-info">
+            <div class="scope-name-row">
+              <span class="scope-name">Manage Own Messages</span>
+              <span class="scope-id">messaging:manage</span>
+              <span class="risk risk-medium">Medium Risk</span>
+            </div>
+            <div class="scope-desc">Allow app to edit or delete its own messages and handle button interactions</div>
+          </div>
+          <div class="scope-right">
+            <button class="toggle off" id="toggle-messaging-manage" onclick="event.stopPropagation(); togglePerm('messaging-manage', 'medium')"></button>
+            <span class="chevron" id="chev-messaging-manage">▼</span>
+          </div>
+        </div>
+        <div class="scope-body" id="body-messaging-manage">
+          <div class="cap-grid">
+            <div class="cap-item"><span class="cap-check">✅</span>Edit own messages</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Delete own messages</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Handle button clicks</div>
+          </div>
+          <div class="scope-body-footer">SDK: <span class="sdk-tag">edit_own_message</span><span class="sdk-tag">delete_own_message</span><span class="sdk-tag">handle_button_click</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- DOMAIN 2: CONVERSATION MANAGEMENT -->
+    <!-- ═══════════════════════════════════════ -->
+    <div class="domain-group">
+      <div class="domain-header">
+        <span class="domain-icon">🗂️</span>
+        <span class="domain-title">Conversation Management</span>
+        <span class="domain-count">3 scopes</span>
+      </div>
+
+      <!-- conversations:read -->
+      <div class="scope-row" id="row-conversations-read" data-risk="low">
+        <div class="scope-header" onclick="toggleScope('conversations-read')">
+          <div class="scope-icon" style="background:#ECFDF5;">👁️</div>
+          <div class="scope-info">
+            <div class="scope-name-row">
+              <span class="scope-name">Read Conversations</span>
+              <span class="scope-id">conversations:read</span>
+              <span class="risk risk-low">Low Risk</span>
+            </div>
+            <div class="scope-desc">Allow app to read conversation metadata, teams, and member lists</div>
+          </div>
+          <div class="scope-right">
+            <button class="toggle off" id="toggle-conversations-read" onclick="event.stopPropagation(); togglePerm('conversations-read', 'low')"></button>
+            <span class="chevron" id="chev-conversations-read">▼</span>
+          </div>
+        </div>
+        <div class="scope-body" id="body-conversations-read">
+          <div class="cap-grid">
+            <div class="cap-item"><span class="cap-check">✅</span>View conversation details (name, type, members, team)</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Get all stored conversations</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Get all stored teams</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Read conversation members</div>
+          </div>
+          <div class="scope-body-footer">SDK: <span class="sdk-tag">get_conversation</span><span class="sdk-tag">list_conversations</span><span class="sdk-tag">list_teams</span><span class="sdk-tag">read_members</span></div>
+        </div>
+      </div>
+
+      <!-- conversations:write -->
+      <div class="scope-row" id="row-conversations-write" data-risk="medium">
+        <div class="scope-header" onclick="toggleScope('conversations-write')">
+          <div class="scope-icon" style="background:#EFF6FF;">➕</div>
+          <div class="scope-info">
+            <div class="scope-name-row">
+              <span class="scope-name">Create Conversations</span>
+              <span class="scope-id">conversations:write</span>
+              <span class="risk risk-medium">Medium Risk</span>
+            </div>
+            <div class="scope-desc">Allow app to create new group chats, one-to-one chats, and team channels</div>
+          </div>
+          <div class="scope-right">
+            <button class="toggle off" id="toggle-conversations-write" onclick="event.stopPropagation(); togglePerm('conversations-write', 'medium')"></button>
+            <span class="chevron" id="chev-conversations-write">▼</span>
+          </div>
+        </div>
+        <div class="scope-body" id="body-conversations-write">
+          <div class="cap-grid">
+            <div class="cap-item"><span class="cap-check">✅</span>Create group conversations</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Create one-to-one chats</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Create team channels</div>
+          </div>
+          <div class="scope-body-footer">SDK: <span class="sdk-tag">create_group</span><span class="sdk-tag">create_direct</span><span class="sdk-tag">create_channel</span></div>
+        </div>
+      </div>
+
+      <!-- conversations:manage -->
+      <div class="scope-row" id="row-conversations-manage" data-risk="high">
+        <div class="scope-header" onclick="toggleScope('conversations-manage')">
+          <div class="scope-icon" style="background:#FFF7ED;">🗑️</div>
+          <div class="scope-info">
+            <div class="scope-name-row">
+              <span class="scope-name">Manage Conversations</span>
+              <span class="scope-id">conversations:manage</span>
+              <span class="risk risk-high">High Risk</span>
+            </div>
+            <div class="scope-desc">Allow app to leave or permanently delete conversations on behalf of the team</div>
+          </div>
+          <div class="scope-right">
+            <button class="toggle off" id="toggle-conversations-manage" onclick="event.stopPropagation(); togglePerm('conversations-manage', 'high')"></button>
+            <span class="chevron" id="chev-conversations-manage">▼</span>
+          </div>
+        </div>
+        <div class="scope-body" id="body-conversations-manage">
+          <div class="cap-grid">
+            <div class="cap-item"><span class="cap-check">⚠️</span>Leave conversation</div>
+            <div class="cap-item"><span class="cap-check">⚠️</span>Delete conversation (irreversible)</div>
+          </div>
+          <div class="scope-body-footer">SDK: <span class="sdk-tag">leave_conversation</span><span class="sdk-tag">delete_conversation</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- DOMAIN 3: MEMBER MANAGEMENT -->
+    <!-- ═══════════════════════════════════════ -->
+    <div class="domain-group">
+      <div class="domain-header">
+        <span class="domain-icon">👥</span>
+        <span class="domain-title">Member Management</span>
+        <span class="domain-count">2 scopes</span>
+      </div>
+
+      <!-- members:read -->
+      <div class="scope-row" id="row-members-read" data-risk="low">
+        <div class="scope-header" onclick="toggleScope('members-read')">
+          <div class="scope-icon" style="background:#ECFDF5;">👤</div>
+          <div class="scope-info">
+            <div class="scope-name-row">
+              <span class="scope-name">Read Members</span>
+              <span class="scope-id">members:read</span>
+              <span class="risk risk-low">Low Risk</span>
+            </div>
+            <div class="scope-desc">Allow app to read member profiles, detect join/leave events</div>
+          </div>
+          <div class="scope-right">
+            <button class="toggle off" id="toggle-members-read" onclick="event.stopPropagation(); togglePerm('members-read', 'low')"></button>
+            <span class="chevron" id="chev-members-read">▼</span>
+          </div>
+        </div>
+        <div class="scope-body" id="body-members-read">
+          <div class="cap-grid">
+            <div class="cap-item"><span class="cap-check">✅</span>View member list</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Get user details (name, handle, avatar)</div>
+            <div class="cap-item"><span class="cap-check">⚠️</span>Get user email address <span style="font-size:10px;color:var(--red);margin-left:4px;">(GDPR review pending)</span></div>
+            <div class="cap-item"><span class="cap-check">✅</span>Detect user joins</div>
+            <div class="cap-item"><span class="cap-check">✅</span>Detect user leaves</div>
+          </div>
+          <div class="scope-body-footer">SDK: <span class="sdk-tag">list_members</span><span class="sdk-tag">get_user</span><span class="sdk-tag">detect_join</span><span class="sdk-tag">detect_leave</span></div>
+        </div>
+      </div>
+
+      <!-- members:manage -->
+      <div class="scope-row" id="row-members-manage" data-risk="high">
+        <div class="scope-header" onclick="toggleScope('members-manage')">
+          <div class="scope-icon" style="background:#FFF7ED;">🛡️</div>
+          <div class="scope-info">
+            <div class="scope-name-row">
+              <span class="scope-name">Manage Members</span>
+              <span class="scope-id">members:manage</span>
+              <span class="risk risk-high">High Risk</span>
+            </div>
+            <div class="scope-desc">Allow app to add, remove, or change the roles of conversation members</div>
+          </div>
+          <div class="scope-right">
+            <button class="toggle off" id="toggle-members-manage" onclick="event.stopPropagation(); togglePerm('members-manage', 'high')"></button>
+            <span class="chevron" id="chev-members-manage">▼</span>
+          </div>
+        </div>
+        <div class="scope-body" id="body-members-manage">
+          <div class="cap-grid">
+            <div class="cap-item"><span class="cap-check">⚠️</span>Add members to conversation</div>
+            <div class="cap-item"><span class="cap-check">⚠️</span>Remove members from conversation</div>
+            <div class="cap-item"><span class="cap-check">⚠️</span>Manage member roles (promote / demote)</div>
+          </div>
+          <div class="scope-body-footer">SDK: <span class="sdk-tag">add_member</span><span class="sdk-tag">remove_member</span><span class="sdk-tag">update_role</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- DOMAIN 4: CALLING (FUTURE) -->
+    <!-- ═══════════════════════════════════════ -->
+    <div class="domain-group">
+      <div class="domain-header">
+        <span class="domain-icon">📞</span>
+        <span class="domain-title">Calling</span>
+        <span class="domain-count">1 scope · Future</span>
+      </div>
+
+      <!-- calling:initiate -->
+      <div class="scope-row" id="row-calling-initiate" data-risk="critical">
+        <div class="scope-header" onclick="toggleScope('calling-initiate')">
+          <div class="scope-icon" style="background:#FEF2F2;">📲</div>
+          <div class="scope-info">
+            <div class="scope-name-row">
+              <span class="scope-name">Initiate Calls</span>
+              <span class="scope-id">calling:initiate</span>
+              <span class="risk risk-critical">Critical</span>
+              <span class="risk risk-future">Future</span>
+            </div>
+            <div class="scope-desc">Allow app to initiate audio/video calls to users or conversations — requires explicit admin confirmation</div>
+          </div>
+          <div class="scope-right">
+            <button class="toggle disabled-scope" id="toggle-calling-initiate" title="Not yet available" disabled></button>
+            <span class="chevron" id="chev-calling-initiate">▼</span>
+          </div>
+        </div>
+        <div class="scope-body" id="body-calling-initiate">
+          <div class="cap-grid">
+            <div class="cap-item"><span class="cap-check">🔜</span>Initiate audio call to a user</div>
+            <div class="cap-item"><span class="cap-check">🔜</span>Initiate video call to a conversation</div>
+          </div>
+          <div style="margin-top:10px; padding:10px 12px; background:var(--purple-light); border:1px solid #DDD6FE; border-radius:6px; font-size:12px; color:#5B21B6;">
+            🔮 <strong>Not yet available.</strong> This capability is on the roadmap and not part of the current SDK release. Toggles will be enabled when the SDK ships calling support.
+          </div>
+          <div class="scope-body-footer">SDK: <span class="sdk-tag">initiate_call</span> (planned)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WARNING BANNERS -->
+    <div class="warning-banner warn visible" id="bannerWarn">
+      <span class="warning-icon">⚠️</span>
+      <div>
+        <strong id="bannerWarnText">2 high-risk permissions are disabled.</strong> The app will function with limited capabilities. You can enable them later from App Settings.
+      </div>
+    </div>
+    <div class="warning-banner success" id="bannerSuccess">
+      <span class="warning-icon">✅</span>
+      <div><strong>All selected permissions approved.</strong> Changes will take effect within 60 seconds.</div>
+    </div>
+
+    <!-- AUDIT FOOTER -->
+    <div class="audit-footer">
+      <div class="audit-text">Last reviewed: <strong>—</strong> · Changes effective within 60s</div>
+      <button class="btn-audit" onclick="alert('Audit log export coming soon')">↓ Export Audit Log</button>
+    </div>
+
+  </div><!-- /card -->
+</div><!-- /shell -->
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-icon" id="modalIcon">⚠️</div>
+    <div class="modal-title" id="modalTitle">Enable High-Risk Permission?</div>
+    <div class="modal-body" id="modalBody">You are about to grant the <span class="modal-scope-name" id="modalScope"></span> permission to this app.</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm-grant" id="modalConfirm">Confirm Grant</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // State
+  const perms = {};
+  let pendingToggle = null;
+
+  // Risk-level configs
+  const riskConfig = {
+    low:      { requiresConfirm: false },
+    medium:   { requiresConfirm: false },
+    high:     { requiresConfirm: true,  revokeConfirm: true },
+    critical: { requiresConfirm: true,  revokeConfirm: true }
+  };
+
+  function toggleScope(id) {
+    const body = document.getElementById('body-' + id);
+    const chev = document.getElementById('chev-' + id);
+    const isOpen = body.classList.contains('open');
+    body.classList.toggle('open', !isOpen);
+    chev.classList.toggle('open', !isOpen);
+  }
+
+  function togglePerm(id, risk) {
+    const current = perms[id];
+    if (current) {
+      // Revoking
+      if (riskConfig[risk]?.revokeConfirm) {
+        pendingToggle = { id, risk, action: 'revoke' };
+        showModal(id, risk, 'revoke');
+        return;
+      }
+      applyToggle(id, false);
+    } else {
+      // Granting
+      if (riskConfig[risk]?.requiresConfirm) {
+        pendingToggle = { id, risk, action: 'grant' };
+        showModal(id, risk, 'grant');
+        return;
+      }
+      applyToggle(id, true);
+    }
+    updateUI();
+  }
+
+  function applyToggle(id, value) {
+    perms[id] = value;
+    const toggle = document.getElementById('toggle-' + id);
+    const row = document.getElementById('row-' + id);
+    toggle.classList.toggle('on', value);
+    toggle.classList.toggle('off', !value);
+    row.classList.toggle('approved', value);
+    row.classList.toggle('denied', !value);
+    updateUI();
+  }
+
+  function showModal(id, risk, action) {
+    const scopeEl = document.getElementById('toggle-' + id);
+    const scopeRow = document.getElementById('row-' + id);
+    const scopeName = scopeRow.querySelector('.scope-name').textContent;
+    const scopeId = scopeRow.querySelector('.scope-id').textContent;
+
+    document.getElementById('modalScope').textContent = scopeId;
+
+    if (action === 'grant') {
+      document.getElementById('modalIcon').textContent = risk === 'critical' ? '🔴' : '⚠️';
+      document.getElementById('modalTitle').textContent = risk === 'critical' ? 'Grant Critical Permission?' : 'Grant High-Risk Permission?';
+      document.getElementById('modalBody').innerHTML = `You are about to grant <span class="modal-scope-name">${scopeId}</span> (<strong>${scopeName}</strong>) to this unverified third-party app.<br><br>This permission allows significant actions within your team. Only grant if you trust this app completely.`;
+      const btn = document.getElementById('modalConfirm');
+      btn.className = 'btn-confirm-grant';
+      btn.textContent = 'Confirm Grant';
+      btn.onclick = () => { applyToggle(id, true); closeModal(); };
+    } else {
+      document.getElementById('modalIcon').textContent = '🔒';
+      document.getElementById('modalTitle').textContent = 'Revoke Permission?';
+      document.getElementById('modalBody').innerHTML = `Revoking <span class="modal-scope-name">${scopeId}</span> will immediately restrict this app's access. Active sessions may be interrupted.<br><br>Changes propagate within 60 seconds.`;
+      const btn = document.getElementById('modalConfirm');
+      btn.className = 'btn-confirm-revoke';
+      btn.textContent = 'Confirm Revoke';
+      btn.onclick = () => { applyToggle(id, false); closeModal(); };
+    }
+
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    pendingToggle = null;
+  }
+
+  function bulkApproveLow() {
+    const lowRows = document.querySelectorAll('.scope-row[data-risk="low"]');
+    lowRows.forEach(row => {
+      const id = row.id.replace('row-', '');
+      if (!perms[id]) applyToggle(id, true);
+    });
+    updateUI();
+  }
+
+  function approveSelected() {
+    const anyApproved = Object.values(perms).some(v => v);
+    if (!anyApproved) return;
+
+    // Update status
+    document.getElementById('globalStatus').textContent = 'Approved';
+    document.getElementById('globalStatus').className = 'status-badge status-approved';
+
+    const warnBanner = document.getElementById('bannerWarn');
+    const successBanner = document.getElementById('bannerSuccess');
+    successBanner.classList.add('visible');
+    warnBanner.classList.remove('visible');
+
+    const now = new Date().toLocaleString();
+    document.querySelector('.audit-text').innerHTML = `Last reviewed: <strong>${now}</strong> · Changes effective within 60s`;
+  }
+
+  function updateUI() {
+    // Count denied high/critical
+    let highDenied = 0;
+    document.querySelectorAll('.scope-row').forEach(row => {
+      const id = row.id.replace('row-', '');
+      const risk = row.dataset.risk;
+      if ((risk === 'high' || risk === 'critical') && !perms[id]) {
+        highDenied++;
+      }
+    });
+
+    const warnBanner = document.getElementById('bannerWarn');
+    const warnText = document.getElementById('bannerWarnText');
+    if (highDenied > 0) {
+      warnBanner.classList.add('visible');
+      warnText.textContent = `${highDenied} high-risk permission${highDenied > 1 ? 's are' : ' is'} disabled.`;
+    } else {
+      warnBanner.classList.remove('visible');
+    }
+
+    // Update approve button
+    const anySelected = Object.values(perms).some(v => v);
+    document.getElementById('approveBtn').disabled = !anySelected;
+  }
+
+  // Close modal on backdrop click
+  document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Init
+  updateUI();
+</script>
+</body>
+</html>
